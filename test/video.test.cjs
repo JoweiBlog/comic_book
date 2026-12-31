@@ -48,6 +48,9 @@ const mock = createServer(async (req, res) => {
     case '/tasks/wan-1': return send({ output: { task_status: 'SUCCEEDED', video_url: upstream + '/result' } });
     case '/videos': return send({ id: 'video-1', status: 'queued' });
     case '/videos/video-1': return send({ id: 'video-1', status: 'completed' });
+    case '/v1/video/generations': return send({ task_id: 'newapi-1', status: 'queued' });
+    case '/v1/video/generations/newapi-1':
+      return send({ task_id: 'newapi-1', status: 'completed', url: upstream + '/result', format: 'mp4' });
     case '/videos/video-1/content':
     case '/result':
       if (downloadFailure) {
@@ -228,6 +231,34 @@ test('OpenAI 兼容网关的 /videos 创建、查询与 /content 下载', async 
   assert.match(calls[1].body.input_reference.image_url, /^data:image\/webp;/);
   assert.equal(calls.at(-1).url, '/videos/video-1/content');
   assert.equal(calls.at(-1).headers.authorization, 'Bearer mock-video-secret');
+});
+
+test('New API 视频接口复用网关密钥创建、查询并下载成片', async () => {
+  const saved = { ...settings.video };
+  Object.assign(settings.video, {
+    format: 'newapi', base: upstream + '/v1', key: settings.analysis.key, model: 'gateway-video',
+  });
+  try {
+    const form = new FormData();
+    form.append('files', new Blob([image], { type: 'image/webp' }), 'image.webp');
+    form.set('duration', '4');
+    const job = await finish(form);
+    assert.equal(job.status, 'completed', job.error);
+    const [analysis, video, poll, download] = calls;
+    assert.equal(analysis.headers.authorization, 'Bearer mock-analysis-secret');
+    assert.equal(video.url, '/v1/video/generations');
+    assert.equal(video.headers.authorization, 'Bearer mock-analysis-secret');
+    assert.equal(video.body.model, 'gateway-video');
+    assert.equal(video.body.duration, 4);
+    assert.equal(video.body.width, 1280);
+    assert.equal(video.body.height, 720);
+    assert.match(video.body.image, /^[A-Za-z0-9+/=]+$/);
+    assert.equal(poll.url, '/v1/video/generations/newapi-1');
+    assert.equal(download.url, '/result');
+    assert.equal(download.headers.authorization, undefined);
+  } finally {
+    Object.assign(settings.video, saved);
+  }
 });
 
 test('千问单密钥分析参考视频并生成 2 秒 480P 成片', async () => {

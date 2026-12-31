@@ -13,10 +13,12 @@ const video = settings.video;
 
 export interface Task {
   id?: string;
+  task_id?: string;
   status?: string;
   url?: string;
   video_url?: string;
   data?: { url?: string }[];
+  error?: { code?: string; message?: string };
   output?: {
     task_id: string;
     task_status: string;
@@ -50,15 +52,25 @@ async function upload(file: Express.Multer.File) {
 
 export async function submit(options: Options, files: Express.Multer.File[], reference?: string) {
   const { duration, resolution, ratio, prompt } = options;
-  if (video.format === 'openai') {
-    // 兼容网关的 /videos 使用单图参考，其他素材已通过分析合并到提示词中。
+  if (video.format === 'openai' || video.format === 'newapi') {
+    // 兼容网关只接收单张参考图，其他素材已通过分析合并到提示词中。
     const dimensions: Record<string, [number, number, number]> = {
       '480P': [854, 480, 640], '720P': [1280, 720, 960], '1080P': [1920, 1080, 1440],
     };
     const [w, h, s] = dimensions[resolution];
-    const size = (ratio === '16:9' ? [w, h] : ratio === '9:16' ? [h, w] : [s, s]).join('x');
+    const [width, height] = ratio === '16:9' ? [w, h] : ratio === '9:16' ? [h, w] : [s, s];
+    if (video.format === 'newapi') {
+      return api<Task>('video', '/video/generations', {
+        model: video.model,
+        prompt,
+        duration,
+        width,
+        height,
+        image: reference ? reference.replace(/^data:[^;]+;base64,/, '') : undefined,
+      });
+    }
     return api<Task>('video', '/videos', {
-      model: video.model, prompt, size, seconds: String(duration),
+      model: video.model, prompt, size: width + 'x' + height, seconds: String(duration),
       input_reference: reference ? { image_url: reference } : undefined,
     });
   }
@@ -89,10 +101,11 @@ export async function poll(
   progress: (status: 'queued' | 'generating' | 'saving') => void,
   signal: AbortSignal,
 ) {
-  const id = typeof input === 'string' ? input : input.output?.task_id || input.id;
+  const id = typeof input === 'string' ? input : input.output?.task_id || input.task_id || input.id;
   let task = typeof input === 'string' ? undefined : input;
   const native = video.format === 'happywan';
-  const path = (native ? '/tasks/' : '/videos/') + encodeURIComponent(id || '');
+  const path = (native ? '/tasks/' : video.format === 'newapi' ? '/video/generations/' : '/videos/') +
+    encodeURIComponent(id || '');
   const deadline = Date.now() + 60 * 60 * 1000;
   let failures = 0;
   while (Date.now() < deadline) {
@@ -109,7 +122,8 @@ export async function poll(
     }
     const status = (task.output?.task_status || task.status || '').toLowerCase();
     if (['failed', 'error', 'cancelled', 'canceled', 'unknown', 'expired'].includes(status)) {
-      throw new ApiError(explain('视频生成失败', task.output?.message || task.output?.code || status));
+      throw new ApiError(explain('视频生成失败',
+        task.output?.message || task.output?.code || task.error?.message || task.error?.code || status));
     }
     const url = task.output?.video_url || task.video_url || task.url || task.data?.[0]?.url;
     if (url && /^https?:\/\//i.test(url)) {
@@ -118,7 +132,9 @@ export async function poll(
     }
     if (!id) throw new ApiError('视频接口没有返回任务编号，请检查 QIANWEN_API_FORMAT。');
     if (['completed', 'succeeded', 'success'].includes(status)) {
-      if (native) throw new ApiError('千问已完成任务，但未返回视频地址。');
+      if (video.format !== 'openai') {
+        throw new ApiError(native ? '千问已完成任务，但未返回视频地址。' : '视频接口已完成任务，但未返回视频地址。');
+      }
       progress('saving');
       return request('下载成片', video.base + path + '/content', {
         headers: { Authorization: 'Bearer ' + video.key },

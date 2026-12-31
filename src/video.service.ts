@@ -104,7 +104,7 @@ export class VideoService implements OnModuleInit, OnModuleDestroy {
       if (this.stop.signal.aborted) return;
       this.update(job, 'submitting');
       task = await submit({ ...options, prompt }, files, reference);
-      job.providerTaskId = task.output?.task_id || task.id;
+      job.providerTaskId = task.output?.task_id || task.task_id || task.id;
       this.update(job, 'queued');
     } catch (error) {
       this.fail(job, error);

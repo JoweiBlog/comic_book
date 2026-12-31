@@ -20,6 +20,7 @@
 | 可选的 OpenAI 或 New API 分析 | `ANALYSIS_PROVIDER=openai` | 在 `OPENAI_BASE_URL` 填发放密钥的平台提供的接口地址。以 `/v1/chat/completions` 结尾时使用 [Chat Completions](https://docs.newapi.pro/en/docs/api/ai-model/chat/openai/createchatcompletion)，以 `/v1` 或 `/v1/responses` 结尾时使用 [Responses](https://docs.newapi.pro/en/docs/api/ai-model/chat/openai/createresponse)。`OPENAI_MODEL` 应为该平台开通的视觉模型。优先读取 `CODEX_API_KEY`，留空时读取 `OPENAI_API_KEY`。 |
 | 官方视频接口 | `QIANWEN_API_FORMAT=happywan`，`QIANWEN_MODEL=happywan` | 默认使用千问 AI 平台北京地域。需使用该地域的密钥并开通 [HappyWan](https://platform.qianwenai.com/docs/api-reference/video-generation/happywan-video/create-task)。如使用阿里云百炼，请把 `QIANWEN_BASE_URL` 改为[业务空间专属地址](https://help.aliyun.com/zh/model-studio/happywan-video-generation-api-reference)，保留末尾的 `/api/v1`。 |
 | 可选的 OpenAI 兼容视频网关 | `QIANWEN_API_FORMAT=openai` | 同时设置网关的 `QIANWEN_BASE_URL`（通常以 `/v1` 结尾）、模型名和密钥。网关须支持 JSON 格式的 `POST /videos`、`GET /videos/{id}`，成功后返回视频直链或支持 `GET /videos/{id}/content`。仅支持聊天接口的网关无法生成视频。 |
+| New API 视频接口 | `QIANWEN_API_FORMAT=newapi` | 通过 New API 的 `POST /v1/video/generations` 创建任务、`GET /v1/video/generations/{task_id}` 查询进度并下载 `url`。复用分析用的 `OPENAI_BASE_URL` 网关地址（会去掉 `/chat/completions` 或 `/responses` 后缀）和 `CODEX_API_KEY`，把 `QIANWEN_MODEL` 设为网关提供的视频模型名。只发送单张参考图（首位素材或视频首帧），其余素材由分析提示词表达。 |
 
 使用 APIcodex 时，设置 `ANALYSIS_PROVIDER=openai`、`OPENAI_BASE_URL=https://apicodex.cn/v1/chat/completions` 和 `OPENAI_MODEL=gpt-5.4`。将该平台的密钥填到 `CODEX_API_KEY`。视频生成仍使用 `QIANWEN_API_KEY`。要改回千问分析，只需将 `ANALYSIS_PROVIDER` 设为 `qianwen` 后重启服务。
 
