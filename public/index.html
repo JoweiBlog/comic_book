@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b10">
+  <title>光帧 AI · 一键成片</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 4v5h5M3 9a9.2 9.2 0 1 1-.1 5.5M12 7v5l3 2"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.35 9a2.75 2.75 0 1 1 4.15 2.4c-1 .6-1.5 1-1.5 2.1M12 17h.01"/></symbol>
+    <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-ratio" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M6 12V8.5h4m8 3.5v3.5h-4"/></symbol>
+    <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M12 6.7v5.6l3.6 2.1"/></symbol>
+    <symbol id="i-quality" viewBox="0 0 24 24"><rect x="1.5" y="4.5" width="21" height="15" rx="3"/><path d="M6 9v6m4-6v6m-4-3h4m4-3v6h1.2c2 0 2.9-1.3 2.9-3s-.9-3-2.9-3z"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6.5 9 5.5 5.5L17.5 9"/></symbol>
+    <symbol id="i-create" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1.2" d="M9.6 4.4c1.15 5.8 2.9 7.5 8.5 8.6-5.6 1.1-7.35 2.8-8.5 8.6C8.45 15.8 6.7 14.1 1.1 13c5.6-1.1 7.35-2.8 8.5-8.6Z"/><path d="M18.6 1.6v6m-3-3h6M19.5 17v4.5m-2.25-2.25h4.5"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18c0-3.7-4.5-4.7-4.5-9a7.5 7.5 0 0 1 15 0c0 4.3-4.5 5.3-4.5 9ZM10 21.5h4m-2-4v-5.2L9.5 10M12 12.3l2.5-2.3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19 18.6 5.4M6.9 5.4h11.7v11.7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><img src="/logo.svg" alt="" width="37" height="37">光帧 <span>AI</span></div>
+    <nav aria-label="工具">
+      <button id="history" class="history-open"><svg><use href="#i-history"/></svg>创作记录</button>
+      <button id="help" class="round" title="使用帮助" aria-label="使用帮助"><svg><use href="#i-help"/></svg></button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h1>让灵感<span>动起来</span></h1>
+      <p>输入文字或上传图片、视频，AI 帮你一键成片</p>
+    </div>
+
+    <form id="creator" autocomplete="off">
+      <div class="editor">
+        <textarea id="prompt" aria-label="视频描述" rows="3" maxlength="2000"
+          placeholder="描述你想要的画面、动作、镜头或风格…" spellcheck="false"></textarea>
+        <span class="counter"><span id="count">0</span> / 2000</span>
+      </div>
+      <div class="assets">
+        <input type="file" id="files" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.mov" multiple hidden>
+        <div id="thumbnails"></div>
+        <button type="button" id="upload" title="添加图片或视频，最多 4 个素材">
+          <svg><use href="#i-add"/></svg>上传素材
+        </button>
+        <div class="hint" id="hint">支持图片、视频，也可拖拽至此</div>
+      </div>
+      <div class="toolbar">
+        <div class="settings">
+          <label class="setting">
+            <svg><use href="#i-ratio"/></svg><span>16:9</span><svg class="chevron"><use href="#i-down"/></svg>
+            <select name="ratio" aria-label="画幅比例">
+              <option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option>
+            </select>
+          </label>
+          <label class="setting">
+            <svg><use href="#i-time"/></svg><span>4 秒</span><svg class="chevron"><use href="#i-down"/></svg>
+            <select name="duration" aria-label="视频时长">
+              <option value="2">2 秒</option><option selected value="4">4 秒</option><option value="8">8 秒</option><option value="12">12 秒</option>
+            </select>
+          </label>
+          <label class="setting">
+            <svg><use href="#i-quality"/></svg><span>720P</span><svg class="chevron"><use href="#i-down"/></svg>
+            <select name="resolution" aria-label="清晰度">
+              <option>480P</option><option selected>720P</option><option>1080P</option>
+            </select>
+          </label>
+        </div>
+        <button class="primary" id="submit" type="submit"><svg><use href="#i-create"/></svg><span>一键成片</span></button>
+      </div>
+    </form>
+    <div id="notice" role="alert" hidden></div>
+    <div class="pending" role="status" hidden><span class="spinner"></span><div><strong id="stage"></strong><p id="stage-note"></p></div><time id="elapsed"></time></div>
+    <div id="failure" hidden><span></span><button id="resume" type="button">继续查询</button></div>
+    <section id="result" hidden>
+      <div class="section-heading">
+        <h2>成片预览 <span id="result-meta"></span></h2>
+        <a id="download" download><svg><use href="#i-download"/></svg>下载视频</a>
+      </div>
+      <video id="player" controls playsinline preload="metadata"></video>
+    </section>
+    <section class="ideas">
+      <div class="section-heading">
+        <h2><svg><use href="#i-bulb"/></svg>灵感示例</h2>
+        <span>点击示例，填入描述</span>
+      </div>
+      <div class="gallery">
+        <button class="idea" data-prompt="雨夜的东京霓虹街头，一辆银色复古跑车疾驰而过。低机位紧贴车尾跟拍，粉紫色霓虹灯倒映在湿润路面，轮胎卷起细密水雾，红色尾灯划出光轨。电影质感，强烈的速度感。">霓虹飞驰</button>
+        <button class="idea" data-prompt="日系手绘动画，盛夏午后的乡间，一辆红白色小火车穿过金黄花海，远方是碧蓝天空和巨大的积云。镜头贴着花丛平稳向右移动，风吹动花瓣，阳光在车窗上闪烁，温暖治愈。">夏日列车</button>
+        <button class="idea" data-prompt="一只橘猫穿着精致的白色宇航服漂浮在太空中。镜头缓慢推近，它好奇地眨眼、抬头，远处的蓝色行星和星光映在透明头盔上，暖色轮廓光照亮柔软的毛发，写实电影特写。">太空萌友</button>
+        <button class="idea" data-prompt="奢华香水广告，琥珀色玻璃香水瓶立在湿润的黑色岩石上。夕阳逆光穿过瓶身，一道水花在背后慢动作绽放，水珠如碎金般落下。微距镜头平滑环绕，突出通透的玻璃质感。">鎏金香氛</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-heading"><h2 id="help-title">使用帮助</h2><button class="round close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+    <h3>开始创作</h3>
+    <p>输入描述、选择灵感示例，或直接上传素材。可将文字与图片、视频组合使用。选择画幅、时长和清晰度后，点击「一键成片」。</p>
+    <h3>素材要求</h3>
+    <p>最多 4 个素材，其中视频最多 1 个。图片支持 JPG、PNG、WebP，单张不超过 10 MB，单边 240–8000 像素。视频支持 MP4、MOV，2–45 秒，最大 50 MB，需本机安装 FFmpeg。</p>
+    <h3>内容分析 · <span id="analysis-provider">查看本地配置</span></h3>
+    <p>描述、图片和视频抽帧会发送到上方的分析服务，HappyWan 会收到原素材。调用会产生费用，请仅上传可分享的内容。可在 .env.local 设置 ANALYSIS_PROVIDER=qianwen 改用千问分析，保存后重启服务。</p>
+    <h3>查看作品</h3>
+    <p>成片保存在本机 outputs 目录，创作记录保存在 SQLite 数据库 data/videos.sqlite。换浏览器或重启服务后仍可查看。已取得远端任务编号的作品会自动继续查询。如果下载中断，点击「继续查询」可取回原成片，不重复提交生成请求。</p>
+  </dialog>
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <div class="dialog-heading"><h2 id="history-title">创作记录</h2><button class="round close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+    <div id="history-list"></div>
+  </dialog>
+</body>
+</html>

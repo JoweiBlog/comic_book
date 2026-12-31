@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+coverage/
+
+# local env / secrets
+.env*
+!.env.example
+.dev.vars*
+
+# generated runtime data
+outputs/
+.video-jobs/
+data/videos.sqlite*
+.cache/
+.wrangler/
+
+# logs and temp files
+*.log
+npm-debug.log*
+*.tmp
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
